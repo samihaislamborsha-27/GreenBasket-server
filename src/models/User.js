@@ -14,6 +14,11 @@ const userSchema = new mongoose.Schema(
             lowercase: true,
             trim: true
         },
+        passwordHash: {
+            type: String,
+            required: true,
+            select: false
+        },
         phone: {
             type: String,
             trim: true
@@ -37,6 +42,4 @@ const userSchema = new mongoose.Schema(
     }
 );
 
-const User = mongoose.model("User", userSchema);
-
-module.exports = User;
+module.exports = mongoose.model("User", userSchema);
