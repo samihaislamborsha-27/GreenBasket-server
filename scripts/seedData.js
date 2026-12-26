@@ -1,4 +1,4 @@
-﻿require("dotenv").config();
+require("dotenv").config();
 
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
@@ -10,6 +10,10 @@ const Product = require("../src/models/Product");
 
 const seedDatabase = async () => {
     try {
+        if (!process.env.MONGODB_URI) {
+            throw new Error("MONGODB_URI is missing.");
+        }
+
         await mongoose.connect(process.env.MONGODB_URI);
         console.log("MongoDB connected for seeding...");
 
@@ -18,7 +22,15 @@ const seedDatabase = async () => {
         });
 
         if (!manager) {
-            const passwordHash = await bcrypt.hash("GreenBasket123", 10);
+            const demoPassword = process.env.DEMO_MANAGER_PASSWORD;
+
+            if (!demoPassword) {
+                throw new Error(
+                    "Set DEMO_MANAGER_PASSWORD in .env before creating the demo manager."
+                );
+            }
+
+            const passwordHash = await bcrypt.hash(demoPassword, 10);
 
             manager = await User.create({
                 name: "GreenBasket Store Manager",
@@ -87,18 +99,26 @@ const seedDatabase = async () => {
             await Product.findOneAndUpdate(
                 { name, store: store._id },
                 {
-                    name,
-                    description,
-                    category: categories[categoryName]._id,
-                    store: store._id,
-                    price,
-                    unit,
-                    discount: 0,
-                    stock,
-                    images: [],
-                    isActive: true
+                    $set: {
+                        name,
+                        description,
+                        category: categories[categoryName]._id,
+                        store: store._id,
+                        price,
+                        unit,
+                        stock,
+                        isActive: true
+                    },
+                    $setOnInsert: {
+                        discount: 0,
+                        images: []
+                    }
                 },
-                { new: true, upsert: true, setDefaultsOnInsert: true }
+                {
+                    new: true,
+                    upsert: true,
+                    setDefaultsOnInsert: true
+                }
             );
         }
 
@@ -106,13 +126,14 @@ const seedDatabase = async () => {
         console.log("Categories:", await Category.countDocuments());
         console.log("Products:", await Product.countDocuments());
         console.log("Active store:", store.name);
+        console.log("Demo manager:", manager.email);
 
     } catch (error) {
-        console.error("Seeding failed:", error);
+        console.error("Seeding failed:", error.message);
+        process.exitCode = 1;
     } finally {
         await mongoose.disconnect();
     }
 };
 
 seedDatabase();
-
