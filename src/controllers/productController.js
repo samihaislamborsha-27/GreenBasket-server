@@ -1,23 +1,17 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Store = require("../models/Store");
+const Category = require("../models/Category");
 
 const getProducts = async (req, res) => {
     try {
         const {
-            search,
-            category,
-            store,
-            minPrice,
-            maxPrice,
-            page = 1,
-            limit = 12,
-            sort = "newest"
+            search, category, store, minPrice, maxPrice,
+            page = 1, limit = 12, sort = "newest"
         } = req.query;
 
         const currentPage = Math.max(1, Number(page) || 1);
         const pageLimit = Math.min(50, Math.max(1, Number(limit) || 12));
-
         const filter = { isActive: true };
 
         if (search?.trim()) {
@@ -104,7 +98,7 @@ const getManagerProducts = async (req, res) => {
         const store = await Store.findOne({ manager: req.user._id });
 
         if (!store) {
-            return res.status(404).json({ success: false, message: "You do not have a registered store." });
+            return res.status(404).json({ success: false, message: "Store not found." });
         }
 
         const products = await Product.find({ store: store._id })
@@ -132,15 +126,12 @@ const createProduct = async (req, res) => {
             });
         }
 
-        const {
-            name, description, category, images,
-            price, unit, discount, stock
-        } = req.body;
+        const { name, description, category, price, unit, discount, stock } = req.body;
 
-        if (!name || !category || price === undefined || !unit) {
+        if (!name || !description || !category || price === undefined || !unit) {
             return res.status(400).json({
                 success: false,
-                message: "Name, category, price and unit are required."
+                message: "Name, description, category, price and unit are required."
             });
         }
 
@@ -148,22 +139,39 @@ const createProduct = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid category ID." });
         }
 
+        const categoryExists = await Category.findById(category);
+
+        if (!categoryExists || !categoryExists.isActive) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select an active category."
+            });
+        }
+
+        const images = req.files
+            ? req.files.map(file => `/uploads/${file.filename}`)
+            : [];
+
         const product = await Product.create({
             name,
             description,
+            store: store._id,
             category,
-            images: images || [],
-            price,
+            images,
+            price: Number(price),
             unit,
-            discount: discount || 0,
-            stock: stock || 0,
-            store: store._id
+            discount: Number(discount) || 0,
+            stock: Number(stock) || 0
         });
+
+        const populatedProduct = await Product.findById(product._id)
+            .populate("category", "name")
+            .populate("store", "name");
 
         res.status(201).json({
             success: true,
             message: "Product created successfully.",
-            product
+            product: populatedProduct
         });
     } catch (error) {
         res.status(400).json({ success: false, message: error.message });
@@ -172,33 +180,20 @@ const createProduct = async (req, res) => {
 
 const updateProduct = async (req, res) => {
     try {
-        const store = await Store.findOne({ manager: req.user._id });
+        const store = await Store.findOne({
+            manager: req.user._id,
+            status: "active",
+            isActive: true
+        });
 
         if (!store) {
-            return res.status(404).json({ success: false, message: "Store not found." });
+            return res.status(403).json({ success: false, message: "Active store not found." });
         }
 
-        const allowedFields = [
-            "name", "description", "category", "images",
-            "price", "unit", "discount", "stock", "isActive"
-        ];
-
-        const updates = {};
-        for (const field of allowedFields) {
-            if (req.body[field] !== undefined) {
-                updates[field] = req.body[field];
-            }
-        }
-
-        if (updates.category && !mongoose.isValidObjectId(updates.category)) {
-            return res.status(400).json({ success: false, message: "Invalid category ID." });
-        }
-
-        const product = await Product.findOneAndUpdate(
-            { _id: req.params.id, store: store._id },
-            updates,
-            { new: true, runValidators: true }
-        );
+        const product = await Product.findOne({
+            _id: req.params.id,
+            store: store._id
+        });
 
         if (!product) {
             return res.status(404).json({
@@ -207,7 +202,48 @@ const updateProduct = async (req, res) => {
             });
         }
 
-        res.status(200).json({ success: true, message: "Product updated.", product });
+        const allowedFields = [
+            "name", "description", "category",
+            "price", "unit", "discount", "stock"
+        ];
+
+        for (const field of allowedFields) {
+            if (req.body[field] !== undefined) {
+                product[field] = req.body[field];
+            }
+        }
+
+        if (req.body.category !== undefined) {
+            if (!mongoose.isValidObjectId(req.body.category)) {
+                return res.status(400).json({ success: false, message: "Invalid category ID." });
+            }
+
+            const categoryExists = await Category.findById(req.body.category);
+
+            if (!categoryExists || !categoryExists.isActive) {
+                return res.status(400).json({ success: false, message: "Invalid category." });
+            }
+        }
+
+        if (req.body.price !== undefined) product.price = Number(req.body.price);
+        if (req.body.discount !== undefined) product.discount = Number(req.body.discount);
+        if (req.body.stock !== undefined) product.stock = Number(req.body.stock);
+
+        if (req.files?.length) {
+            product.images = req.files.map(file => `/uploads/${file.filename}`);
+        }
+
+        await product.save();
+
+        const updatedProduct = await Product.findById(product._id)
+            .populate("category", "name")
+            .populate("store", "name");
+
+        res.status(200).json({
+            success: true,
+            message: "Product updated successfully.",
+            product: updatedProduct
+        });
     } catch (error) {
         res.status(400).json({ success: false, message: error.message });
     }
@@ -224,7 +260,7 @@ const deleteProduct = async (req, res) => {
         const product = await Product.findOneAndUpdate(
             { _id: req.params.id, store: store._id },
             { isActive: false },
-            { new: true }
+            { returnDocument: "after" }
         );
 
         if (!product) {

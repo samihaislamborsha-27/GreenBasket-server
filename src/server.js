@@ -1,12 +1,15 @@
-const express = require("express");
+﻿const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const cookieParser = require("cookie-parser");
+const path = require("path");
+
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const storeRoutes = require("./routes/storeRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
 const productRoutes = require("./routes/productRoutes");
+const orderRoutes = require("./routes/orderRoutes");
 
 dotenv.config();
 
@@ -20,10 +23,13 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
+app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/stores", storeRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).send("Welcome to GreenBasket API!");
@@ -33,6 +39,15 @@ app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
         message: "GreenBasket server is running!"
+    });
+});
+
+app.use((err, req, res, next) => {
+    console.error(err.message);
+
+    res.status(err instanceof require("multer").MulterError ? 400 : 400).json({
+        success: false,
+        message: err.message || "Something went wrong."
     });
 });
 
@@ -52,3 +67,4 @@ const startServer = async () => {
 };
 
 startServer();
+
