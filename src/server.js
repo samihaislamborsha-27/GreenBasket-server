@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const cookieParser = require("cookie-parser");
@@ -10,6 +10,7 @@ const storeRoutes = require("./routes/storeRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
 const productRoutes = require("./routes/productRoutes");
 const orderRoutes = require("./routes/orderRoutes");
+const documentationRoutes = require("./routes/documentationRoutes");
 
 dotenv.config();
 
@@ -30,6 +31,7 @@ app.use("/api/stores", storeRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/docs", documentationRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).send("Welcome to GreenBasket API!");
@@ -67,4 +69,5 @@ const startServer = async () => {
 };
 
 startServer();
+
 
