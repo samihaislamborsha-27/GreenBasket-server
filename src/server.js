@@ -10,6 +10,7 @@ const storeRoutes = require("./routes/storeRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
 const productRoutes = require("./routes/productRoutes");
 const orderRoutes = require("./routes/orderRoutes");
+const assistantRoutes = require("./routes/assistantRoutes");
 const documentationRoutes = require("./routes/documentationRoutes");
 
 dotenv.config();
@@ -31,6 +32,7 @@ app.use("/api/stores", storeRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/assistant", assistantRoutes);
 app.use("/api/docs", documentationRoutes);
 
 app.get("/", (req, res) => {
@@ -69,5 +71,6 @@ const startServer = async () => {
 };
 
 startServer();
+
 
 
