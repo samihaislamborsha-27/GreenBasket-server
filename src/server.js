@@ -10,6 +10,7 @@ const storeRoutes = require("./routes/storeRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
 const productRoutes = require("./routes/productRoutes");
 const orderRoutes = require("./routes/orderRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
 const assistantRoutes = require("./routes/assistantRoutes");
 const documentationRoutes = require("./routes/documentationRoutes");
 
@@ -23,6 +24,7 @@ app.use(cors({
 }));
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
@@ -32,6 +34,7 @@ app.use("/api/stores", storeRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use("/api/assistant", assistantRoutes);
 app.use("/api/docs", documentationRoutes);
 
@@ -71,6 +74,3 @@ const startServer = async () => {
 };
 
 startServer();
-
-
-

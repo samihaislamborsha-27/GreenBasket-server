@@ -51,6 +51,7 @@ const orderSchema = new mongoose.Schema(
             enum: ["cod", "sslcommerz", "stripe"],
             required: true
         },
+        gatewayTransactionId: { type: String, default: null },
         paymentStatus: {
             type: String,
             enum: ["pending", "paid", "failed", "refunded"],
