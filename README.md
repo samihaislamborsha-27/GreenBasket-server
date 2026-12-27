@@ -1,4 +1,4 @@
-# GreenBasket Server
+﻿# GreenBasket Server
 
 GreenBasket is a smart grocery marketplace and delivery platform.
 
@@ -9,7 +9,7 @@ GreenBasket is a smart grocery marketplace and delivery platform.
 - Mongoose
 - JWT Authentication
 - Multer
-- SSLCOMMERZ Sandbox (integration pending)
+- SSLCOMMERZ Sandbox and Cash on Delivery integration
 
 ## Features
 - User registration and login
@@ -45,3 +45,11 @@ https://greenbasket-server-r35x.onrender.com/api
 ## Documentation
 
 /api/docs
+
+
+## AI Integration
+
+- Gemini-powered grocery shopping assistant.
+- Product recommendations based on the available catalogue.
+- Grocery questions and shopping suggestions.
+
